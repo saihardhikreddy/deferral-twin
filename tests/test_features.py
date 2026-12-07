@@ -45,6 +45,17 @@ def test_curly_apostrophe_questions_are_not_follow_ups():
     assert lang.is_follow_up("Isn\u2019t that odd?", h)   # a real reference back still counts
 
 
+def test_one_as_a_number_is_not_a_follow_up():
+    # "one" in "one thing" or "no one" is not a reference back, so these are new questions.
+    h = [{"q": "Tea or coffee?", "a": "Tea"}]
+    for q in ("What is one thing you love?", "Name one of your friends.", "Is there one place you miss?",
+              "Does no one help you?", "What is one habit you want to drop?"):
+        assert not lang.is_follow_up(q, h), q
+    # The pronoun still counts, and so does a reference elsewhere in the question.
+    for q in ("Do you have one?", "Which one?", "Which one of these do you like?", "Why that one?"):
+        assert lang.is_follow_up(q, h), q
+
+
 
 def test_offline_hindi_follow_up_is_all_english():
     # a fake Hindi -> English translator, as the Marian model would answer
@@ -213,6 +224,7 @@ if __name__ == "__main__":
     test_language_detection()
     test_existential_there_and_conjunction_that_are_not_follow_ups()
     test_curly_apostrophe_questions_are_not_follow_ups()
+    test_one_as_a_number_is_not_a_follow_up()
     test_offline_hindi_follow_up_is_all_english()
     test_chat_memory_offline()
     test_telugu_and_hindi()

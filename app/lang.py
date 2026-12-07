@@ -36,7 +36,11 @@ def detect(text):
 # "Do you think that cities are better?" (a conjunction). Those uses are removed before looking for a reference.
 NOT_A_REFERENCE_RE = re.compile(r"\b(?:is|are|was|were|isn'?t|aren'?t)\s+there\b(?!\s*[?.!]*$)|"
                                 r"\b(?:think|thinks|say|says|said|believe|feel|know|hope|agree|mean|guess)\s+that\b"
-                                r"(?!\s*[?.!]*$|\s+(?:is|was|'s|would|will|sounds|seems|way|one|kind|much)\b)",   # "think that is fair": a pronoun
+                                r"(?!\s*[?.!]*$|\s+(?:is|was|'s|would|will|sounds|seems|way|one|kind|much)\b)|"   # "think that is fair": a pronoun
+                                # "one" as a number or in "no one" points back at nothing: "What is one thing you love?",
+                                # "Name one of your friends" (the pronoun in "Do you have one?" still counts).
+                                r"\bno\s+one\b|\bone\s+(?:of|thing|things|day|time|person|place|food|dish|book|movie|film|song|"
+                                r"reason|word|habit|lesson|memory|city|country|year|hobby|friend|skill|goal)\b",
                                 re.I)
 
 
