@@ -220,6 +220,35 @@ def test_online_rewrite_that_is_not_english_falls_back():
         ("What do you drink in the morning?", None)
 
 
+
+def test_long_note_is_split_between_words():
+    """A note line over max_chunk with no full stop used to be cut at exactly max_chunk,
+    so a word could end up half in one fact and half in the next."""
+    import tempfile
+    from deferral import DeferralAwareTwin
+
+    class Rag:
+        def __init__(self):
+            self.facts = []
+
+        def add_fact(self, text, source="user_correction", persist=True):
+            self.facts.append(text)
+
+    with tempfile.TemporaryDirectory() as d:
+        twin = DeferralAwareTwin.__new__(DeferralAwareTwin)
+        twin.rag = Rag()
+        twin.cfg = {"paths": {"note_log": str(Path(d) / "notes.jsonl")}}
+        words = ["Vijayawada"] * 30 + ["Guntur"] * 30          # 509 characters, no full stop
+        chunks = twin.add_note(" ".join(words), max_chunk=200)
+        assert all(len(c) <= 200 for c in chunks), [len(c) for c in chunks]
+        assert " ".join(chunks).split() == words                # every word whole, none lost
+        # A sentence end is still the preferred place to cut.
+        text = "I grew up in Vijayawada and moved to Coimbatore for college in 2025. " * 4
+        chunks = twin.add_note(text.strip(), max_chunk=150)
+        assert all(c.endswith(".") for c in chunks), chunks
+        # One unbroken run of characters can only be cut where it must.
+        assert twin.add_note("x" * 450, max_chunk=200) == ["x" * 200, "x" * 200, "x" * 50]
+
 if __name__ == "__main__":
     test_language_detection()
     test_existential_there_and_conjunction_that_are_not_follow_ups()
@@ -237,4 +266,5 @@ if __name__ == "__main__":
     test_work_profile_tolerates_odd_input()
     test_devanagari_telugu_keeps_nukta_letters_apart()
     test_online_rewrite_that_is_not_english_falls_back()
+    test_long_note_is_split_between_words()
     print("feature checks passed")

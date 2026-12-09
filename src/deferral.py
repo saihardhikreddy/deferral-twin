@@ -199,8 +199,16 @@ class DeferralAwareTwin:
                 if not line:
                     continue
                 while len(line) > max_chunk:                 # keep facts retrievable
+                    # At a sentence end if there is one, else at a space: a hard cut at
+                    # max_chunk split a word across two facts ("Vijayawa" / "da"), and
+                    # neither half was found when asked about it.
                     cut = line.rfind(". ", 0, max_chunk)
-                    cut = cut + 1 if cut > 80 else max_chunk
+                    if cut > 80:
+                        cut += 1
+                    else:
+                        cut = line.rfind(" ", 0, max_chunk + 1)
+                        if cut <= 80:
+                            cut = max_chunk
                     chunks.append(line[:cut].strip())
                     line = line[cut:].strip()
                 if line:
