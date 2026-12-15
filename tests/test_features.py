@@ -248,6 +248,11 @@ def test_long_note_is_split_between_words():
         assert all(c.endswith(".") for c in chunks), chunks
         # One unbroken run of characters can only be cut where it must.
         assert twin.add_note("x" * 450, max_chunk=200) == ["x" * 200, "x" * 200, "x" * 50]
+        # List markers are dropped, a minus sign is not.
+        assert twin.add_note("- likes biryani\n* hates crowds\n\u2022 **from Guntur**\n"
+                             "-5 degrees is too cold for me\n  -0.5 is my GPA drop") == [
+            "likes biryani", "hates crowds", "from Guntur", "-5 degrees is too cold for me",
+            "-0.5 is my GPA drop"]
 
 if __name__ == "__main__":
     test_language_detection()

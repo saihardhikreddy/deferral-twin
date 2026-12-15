@@ -80,6 +80,9 @@ CHAT_RE = re.compile(r"^\s*(?:hi|hello|hey|thanks|thank you|ok|okay|bye|good (?:
 LEAD_RE = re.compile(r"^\s*(?:oh|well|hmm|ah|haha|hey|honestly|so)\b[,!.]*\s*", re.I)
 
 
+BULLET_RE = re.compile(r"^[\s\-*\u2022]+(?![\d.])")   # list markers before a note line
+
+
 _CURLY = str.maketrans({"\u2018": "'", "\u2019": "'", "\u02bc": "'", "\u201c": '"', "\u201d": '"'})
 
 
@@ -195,7 +198,9 @@ class DeferralAwareTwin:
         chunks = []
         for block in re.split(r"\n\s*\n|\r\n\s*\r\n", (text or "").strip()):
             for line in block.splitlines():
-                line = line.strip(" -*\u2022\t")
+                # Bullets and markdown stars go, but not a minus sign: "-5 degrees is too cold
+                # for me" used to be stored as "5 degrees is too cold for me".
+                line = BULLET_RE.sub("", line).rstrip(" -*\u2022\t")
                 if not line:
                     continue
                 while len(line) > max_chunk:                 # keep facts retrievable
