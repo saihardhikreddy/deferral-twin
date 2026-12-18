@@ -220,6 +220,14 @@ def test_online_rewrite_that_is_not_english_falls_back():
         ("What do you drink in the morning?", None)
 
 
+def test_online_rewrite_loses_its_quotes():
+    h = [{"q": "Do you cook?", "a": "Yes, mostly dal."}]
+    for reply in ('\u201cWhat do you cook on weekends?\u201d', '"What do you cook on weekends?"',
+                  '  \u201c What do you cook on weekends? \u201d\n'):
+        gem = lambda system, prompt, r=reply: r  # noqa: E731
+        assert lang.prepare("and on weekends?", h, "en", gemini=gem) == ("What do you cook on weekends?", None)
+
+
 
 def test_long_note_is_split_between_words():
     """A note line over max_chunk with no full stop used to be cut at exactly max_chunk,
@@ -271,5 +279,6 @@ if __name__ == "__main__":
     test_work_profile_tolerates_odd_input()
     test_devanagari_telugu_keeps_nukta_letters_apart()
     test_online_rewrite_that_is_not_english_falls_back()
+    test_online_rewrite_loses_its_quotes()
     test_long_note_is_split_between_words()
     print("feature checks passed")
