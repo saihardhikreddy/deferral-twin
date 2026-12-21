@@ -50,6 +50,17 @@ NOT_A_REFERENCE_RE = re.compile(r"\b(?:is|are|was|were|isn'?t|aren'?t)\s+there\b
 _STRAIGHT = str.maketrans({"\u2018": "'", "\u2019": "'", "\u02bc": "'"})
 
 
+def _unquote(text):
+    """Gemini often wraps its whole reply in quotes (“...” or "..."). Drop that one wrapping pair,
+    and only that: stripping every leading and trailing quote also cut the opening quote off a
+    reply that merely starts with a quotation ("Tea," I said ... -> Tea," I said ...)."""
+    t = (text or "").strip()
+    if len(t) >= 2 and t[0] in '"\u201c' and t[-1] in '"\u201d' and \
+            sum(t.count(c) for c in '"\u201c\u201d') == 2:
+        t = t[1:-1].strip()
+    return t
+
+
 def is_follow_up(q, history):
     q = (q or "").translate(_STRAIGHT)
     return bool(history) and len(q.split()) <= 9 and bool(FOLLOW_RE.search(NOT_A_REFERENCE_RE.sub(" ", q)))
@@ -97,7 +108,8 @@ def prepare(q, history, lang, gemini=None, translator=None):
             ask = (f"Chat so far:\n{history_text(history)}\n\n" if history else "") + f"Last question: {q}"
             out = gemini("Rewrite the last question as one standalone question in English, resolving words like "
                          "'it' or 'that' from the chat. Keep its meaning and person (you/I) exactly. Output only the question.",
-                         ask).strip().strip('"\u201c\u201d').strip()
+                         ask)
+            out = _unquote(out)
             # Memory and retrieval are English: a reply still in Hindi or Telugu (Gemini echoed or
             # only partly rewrote the question) would retrieve nothing, so use the offline path then.
             # It wraps the question in curly quotes as often as straight ones (“Do you cook?”);
@@ -128,7 +140,8 @@ def reply_in(answer, lang, gemini=None, translator=None):
     if gemini:
         try:
             out = gemini(f"Translate into natural, everyday {SCRIPT[lang]}, as the speaker would say it. Keep the meaning, "
-                         "tone and first person. Output only the translation.", answer).strip()
+                         "tone and first person. Output only the translation.", answer)
+            out = _unquote(out)
             if out and detect(out) == lang:
                 return out, None
         except Exception:

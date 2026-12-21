@@ -228,6 +228,19 @@ def test_online_rewrite_loses_its_quotes():
         assert lang.prepare("and on weekends?", h, "en", gemini=gem) == ("What do you cook on weekends?", None)
 
 
+def test_online_translation_loses_only_a_wrapping_pair_of_quotes():
+    hindi = "मुझे चाय पसंद है।"
+    for reply in (f"\u201c{hindi}\u201d", f'"{hindi}"', f"  {hindi}\n"):
+        gem = lambda system, prompt, r=reply: r  # noqa: E731
+        assert lang.reply_in("I like tea.", "hi", gemini=gem) == (hindi, None), reply
+    # A reply that starts with a quotation keeps both of its quotes.
+    quoted = "\u201cचाय,\u201d मैंने कहा।"
+    assert lang.reply_in("\u201cTea,\u201d I said.", "hi", gemini=lambda s, p: quoted) == (quoted, None)
+    q = '"Tea" or "coffee": which do you drink on weekends?'
+    assert lang.prepare("and on weekends?", [{"q": "Tea or coffee?", "a": "Tea"}], "en",
+                        gemini=lambda s, p: q) == (q, None)
+
+
 
 def test_long_note_is_split_between_words():
     """A note line over max_chunk with no full stop used to be cut at exactly max_chunk,
@@ -280,5 +293,6 @@ if __name__ == "__main__":
     test_devanagari_telugu_keeps_nukta_letters_apart()
     test_online_rewrite_that_is_not_english_falls_back()
     test_online_rewrite_loses_its_quotes()
+    test_online_translation_loses_only_a_wrapping_pair_of_quotes()
     test_long_note_is_split_between_words()
     print("feature checks passed")
