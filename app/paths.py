@@ -36,7 +36,11 @@ def default_home():
         return Path.home() / "Library" / "Application Support" / "DeferralTwin"
     if WINDOWS:
         return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "DeferralTwin"
-    return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "DeferralTwin"
+    # The XDG spec says an empty or relative XDG_DATA_HOME is to be ignored. Taking it as given put
+    # the whole install in ./DeferralTwin under whatever folder the app was started from.
+    xdg = os.environ.get("XDG_DATA_HOME", "")
+    base = Path(xdg) if xdg and os.path.isabs(xdg) else Path.home() / ".local" / "share"
+    return base / "DeferralTwin"
 
 
 class Paths:

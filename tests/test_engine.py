@@ -226,7 +226,22 @@ def test_dropped_connection_is_retried():
     srv.shutdown()
 
 
+def test_linux_home_ignores_empty_or_relative_xdg_data_home():
+    from unittest import mock
+    from app import paths
+    fallback = Path.home() / ".local" / "share" / "DeferralTwin"
+    with mock.patch.object(paths.sys, "platform", "linux"), mock.patch.object(paths, "WINDOWS", False):
+        for xdg in ("", "relative/share"):
+            with mock.patch.dict(os.environ, {"XDG_DATA_HOME": xdg}, clear=False):
+                os.environ.pop("DEFERRALTWIN_HOME", None)
+                assert paths.default_home() == fallback, xdg
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"XDG_DATA_HOME": d}):
+            os.environ.pop("DEFERRALTWIN_HOME", None)
+            assert paths.default_home() == Path(d) / "DeferralTwin"
+
+
 if __name__ == "__main__":
     test_setup_end_to_end()
     test_dropped_connection_is_retried()
+    test_linux_home_ignores_empty_or_relative_xdg_data_home()
     print("setup engine checks passed")
